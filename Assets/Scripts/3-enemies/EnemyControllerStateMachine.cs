@@ -11,6 +11,12 @@ public class EnemyControllerStateMachine: StateMachine {
     [SerializeField] float probabilityToRotate = 0.2f;
     [SerializeField] float probabilityToStopRotating = 0.2f;
 
+    public float RadiusToWatch { get => radiusToWatch; set => radiusToWatch = value; }
+
+    // The two probabilities are per second: in each frame, the probability is multiplied by Time.deltaTime.
+    public float ProbabilityToRotate { get => probabilityToRotate; set => probabilityToRotate = value; }
+    public float ProbabilityToStopRotating { get => probabilityToStopRotating; set => probabilityToStopRotating = value; }
+
     private Chaser chaser;
     private Patroller patroller;
     private Rotator rotator;

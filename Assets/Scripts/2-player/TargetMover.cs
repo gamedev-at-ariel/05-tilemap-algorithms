@@ -14,6 +14,16 @@ public class TargetMover: MonoBehaviour {
     [Tooltip("The speed by which the object moves towards the target, in meters (=grid units) per second")]
     [SerializeField] float speed = 2f;
 
+    public float Speed {
+        get => speed;
+        set {
+            if (value <= 0)
+                throw new System.ArgumentOutOfRangeException(nameof(value), "Speed must be positive");
+            speed = value;
+            timeBetweenSteps = 1 / speed;   // Takes effect from the next step, also if Start has already run
+        }
+    }
+
     [Tooltip("Maximum number of iterations before BFS algorithm gives up on finding a path")]
     [SerializeField] int maxIterations = 1000;
 

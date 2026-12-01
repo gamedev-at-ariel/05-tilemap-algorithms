@@ -22,7 +22,15 @@ public class Lives : MonoBehaviour {
 
     private float invulnerableUntil = float.NegativeInfinity;
 
-    public int Current => lives;
+    public int Current {
+        get => lives;
+        set {
+            lives = value;
+            onLivesChanged.Invoke(lives);   // So that the displays show the new number
+        }
+    }
+
+    public float InvulnerableSeconds { get => invulnerableSeconds; set => invulnerableSeconds = value; }
 
     private void Start() {
         onLivesChanged.Invoke(lives);
