@@ -14,5 +14,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/3-enemies/d-rotate.unity
     guid: 033407a97637fca4fb347d8b4a110891
+  - enabled: 1
+    path: Assets/Scenes/6-game/israel-courier.unity
+    guid: f542f1852392cca4ca0823e99a7a13a2
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
