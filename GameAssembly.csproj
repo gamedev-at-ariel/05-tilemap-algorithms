@@ -62,20 +62,22 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Scripts\1-tiles\AllowedTiles.cs" />
-    <Compile Include="Assets\Scripts\5-analytics\RandomLevelCompleter.cs" />
     <Compile Include="Assets\Scripts\2-player\ClickMover.cs" />
     <Compile Include="Assets\Scripts\3-enemies\Cycle.cs" />
     <Compile Include="Assets\Scripts\2-player\TargetMover.cs" />
     <Compile Include="Assets\Scripts\6-game\Respawner.cs" />
+    <Compile Include="Assets\Scripts\5-unity-game-services\RandomLevelCompleter.cs" />
     <Compile Include="Assets\Scripts\3-enemies\EnemyController.cs" />
     <Compile Include="Assets\Scripts\2-player\KeyboardMoverByTile.cs" />
     <Compile Include="Assets\Scripts\2-player\SnapToGrid.cs" />
     <Compile Include="Assets\Scripts\6-game\Damager.cs" />
     <Compile Include="Assets\Scripts\3-enemies\Chaser.cs" />
+    <Compile Include="Assets\Scripts\5-unity-game-services\AnalyticsContainer.cs" />
     <Compile Include="Assets\Scripts\3-enemies\Patroller.cs" />
     <Compile Include="Assets\Scripts\0-bfs\BFS.cs" />
     <Compile Include="Assets\Scripts\6-game\Collector.cs" />
     <Compile Include="Assets\Scripts\2-player\KeyboardMover.cs" />
+    <Compile Include="Assets\Scripts\5-unity-game-services\TestAds.cs" />
     <Compile Include="Assets\Scripts\6-game\Lives.cs" />
     <Compile Include="Assets\Scripts\6-game\EndScreen.cs" />
     <Compile Include="Assets\Scripts\4-generation\TilemapCaveGenerator.cs" />
@@ -84,12 +86,10 @@
     <Compile Include="Assets\Scripts\3-enemies\RadiusWatcher.cs" />
     <Compile Include="Assets\Scripts\4-generation\MeshRendererCaveGenerator.cs" />
     <Compile Include="Assets\Scripts\3-enemies\Rotator.cs" />
-    <Compile Include="Assets\Scripts\5-analytics\AnalyticsContainer.cs" />
     <Compile Include="Assets\Scripts\3-enemies\EnemyControllerStateMachine.cs" />
     <Compile Include="Assets\Scripts\6-game\NumberField.cs" />
     <Compile Include="Assets\Scripts\1-tiles\TileLogger.cs" />
     <Compile Include="Assets\Scripts\6-game\Collectible.cs" />
-    <Compile Include="Assets\Scripts\5-analytics\TestAds.cs" />
     <Compile Include="Assets\Scripts\0-bfs\IGraph.cs" />
     <Compile Include="Assets\Scripts\3-enemies\StateMachine.cs" />
   </ItemGroup>
