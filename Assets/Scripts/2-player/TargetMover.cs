@@ -62,10 +62,17 @@ public class TargetMover: MonoBehaviour {
     }
 
     async void MoveTowardsTheTarget() {
-        for(;;) {
-            await Awaitable.WaitForSecondsAsync(timeBetweenSteps);
-            if (enabled && !atTarget)
-                MakeOneStepTowardsTheTarget();
+        // The loop is tied to this object's lifetime: when the object is destroyed
+        // (scene reload, exiting play mode), the await throws OperationCanceledException and the loop ends.
+        // Without the token, the loop would keep running and access a destroyed object.
+        try {
+            for(;;) {
+                await Awaitable.WaitForSecondsAsync(timeBetweenSteps, destroyCancellationToken);
+                if (enabled && !atTarget)
+                    MakeOneStepTowardsTheTarget();
+            }
+        } catch (System.OperationCanceledException) {
+            // The object was destroyed - stop moving.
         }
     }
 

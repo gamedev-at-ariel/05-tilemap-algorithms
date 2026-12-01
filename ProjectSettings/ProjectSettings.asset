@@ -459,6 +459,9 @@ PlayerSettings:
   - serializedVersion: 3
     m_BuildTarget: Android
     m_Formats: 01000000
+  - serializedVersion: 3
+    m_BuildTarget: WebGL
+    m_Formats: 05000000
   playModeTestRunnerEnabled: 0
   runPlayModeTestAsEditModeTest: 0
   actionOnDotNetUnhandledException: 1
@@ -726,7 +729,7 @@ PlayerSettings:
   webEnableSubmoduleStrippingCompatibility: 0
   scriptingDefineSymbols:
     Android: LEVELPLAY_DEPENDENCIES_INSTALLED
-    WebGL: LEVELPLAY_DEPENDENCIES_INSTALLED
+    WebGL: LEVELPLAY_DEPENDENCIES_INSTALLED;UNITY_ANALYTICS_EVENT_LOGS
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend:
@@ -844,10 +847,10 @@ PlayerSettings:
   captureStartupLogs: {}
   activeInputHandler: 1
   windowsGamepadBackendHint: 0
-  cloudProjectId: 5a22eee3-b3d4-4150-883a-12d7d19f8e51
+  cloudProjectId: c4f97995-e3e5-4856-86c8-231d16f0fdee
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: 05-tilemap-paths
+  projectName: 05-tilemap-algorithms
   organizationId: erel-segal-halevi
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
