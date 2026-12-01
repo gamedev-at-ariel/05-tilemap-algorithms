@@ -62,6 +62,10 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Tests\IdlePlayerTest.cs" />
+    <Compile Include="Assets\Tests\CourierTestBase.cs" />
+    <Compile Include="Assets\Tests\NaiveBotBalanceTest.cs" />
+    <Compile Include="Assets\Tests\SolvabilityTest.cs" />
+    <Compile Include="Assets\Tests\NearestScrollBot.cs" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\Tests\GameTests.asmdef" />

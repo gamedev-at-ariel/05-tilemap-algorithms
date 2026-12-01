@@ -93,7 +93,7 @@ public class TargetMover: MonoBehaviour {
         {  // calculate new shortest path
             Vector3Int endNode = targetInGrid;
             currentPathInGrid = BFS.GetPath(tilemapGraph, startNode, endNode, maxIterations);
-            Debug.Log("new shortestPath = " + string.Join(" , ", currentPathInGrid));
+            //Debug.Log("new shortestPath = " + string.Join(" , ", currentPathInGrid));
             if (currentPathInGrid.Count == 0) {
                 Debug.LogWarning($"No path found between {startNode} and {endNode}");
             }
