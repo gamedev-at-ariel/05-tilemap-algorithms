@@ -17,6 +17,9 @@
 # Ignore temporary test scenes
 Assets/InitTestScene*
 
+# Ignore temporary test reports
+/BalanceReports/
+
 # Never ignore Asset meta data
 ![Aa]ssets/**/*.meta
 
