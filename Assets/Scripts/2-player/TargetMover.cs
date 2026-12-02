@@ -45,7 +45,9 @@ public class TargetMover: MonoBehaviour {
     }
 
     public void SetTarget(Vector3 newTargetInWorld) {
-        if (targetInWorld != newTargetInWorld) {
+        // A target is accepted if it is new, or if the mover is not moving now
+        // (e.g. after SetNoTarget, setting the same target again resumes the movement).
+        if (targetInWorld != newTargetInWorld || atTarget) {
             targetInWorld = newTargetInWorld;
             targetInGrid = tilemap.WorldToCell(targetInWorld);
             atTarget = false;
@@ -72,17 +74,16 @@ public class TargetMover: MonoBehaviour {
     }
 
     async void MoveTowardsTheTarget() {
-        // The loop is tied to this object's lifetime: when the object is destroyed
-        // (scene reload, exiting play mode), the await throws OperationCanceledException and the loop ends.
-        // Without the token, the loop would keep running and access a destroyed object.
-        try {
-            for(;;) {
-                await Awaitable.WaitForSecondsAsync(timeBetweenSteps, destroyCancellationToken);
-                if (enabled && !atTarget)
-                    MakeOneStepTowardsTheTarget();
-            }
-        } catch (System.OperationCanceledException) {
-            // The object was destroyed - stop moving.
+        for(;;) {
+            await Awaitable.WaitForSecondsAsync(timeBetweenSteps);
+            // The loop is tied to this object's lifetime: Unity's == returns true for a destroyed object.
+            // Without this check, the loop would keep running after a scene reload, and access a destroyed object.
+            // (This simple check is used instead of a cancellation token, so that the loop does not
+            // depend on how Unity cancels Awaitable objects, which are pooled and reused.)
+            if (this == null)
+                return;
+            if (enabled && !atTarget)
+                MakeOneStepTowardsTheTarget();
         }
     }
 

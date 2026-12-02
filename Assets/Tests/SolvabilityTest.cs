@@ -18,6 +18,6 @@ public class SolvabilityTest : CourierTestBase {
         var result = await PlayAsync(seed: 1, MaxGameSeconds);
 
         Assert.IsTrue(result.Won, $"After {result.Seconds:F0} game-seconds, {result.ScrollsLeft} scrolls are still not collected");
-        TestContext.WriteLine($"All scrolls collected in {result.Seconds:F1} game-seconds");
+        Log($"All scrolls collected in {result.Seconds:F1} game-seconds");
     }
 }

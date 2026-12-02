@@ -13,11 +13,10 @@ public class NearestScrollBot : MonoBehaviour {
     }
 
     private void Update() {
-        if (target != null && !target.IsCollected)
-            return;   // Still on the way to the current target
-        target = FindNearest();
+        if (target == null || target.IsCollected)
+            target = FindNearest();
         if (target != null)
-            mover.SetTarget(target.transform.position);
+            mover.SetTarget(target.transform.position);   // Every frame: also resumes walking after a respawn, which stops the mover
     }
 
     private Collectible FindNearest() {

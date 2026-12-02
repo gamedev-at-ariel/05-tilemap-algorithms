@@ -14,6 +14,8 @@
 [Uu]ser[Ss]ettings/
 **/Debug/
 
+# Ignore temporary test scenes
+Assets/InitTestScene*
 
 # Never ignore Asset meta data
 ![Aa]ssets/**/*.meta

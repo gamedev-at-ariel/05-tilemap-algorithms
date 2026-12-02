@@ -1,0 +1,166 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+		<title>פיתוח משחקי מחשב - בדיקות איזון אוטומטיות</title>
+
+		<link rel="stylesheet" href="../revealjs/css/reset.css" />
+		<link rel="stylesheet" href="../revealjs/css/reveal.css" />
+		<link rel="stylesheet" href="../revealjs/css/theme/black.css" />
+		<link rel="stylesheet" href="../revealjs/lib/css/monokai.css" />		<!-- Theme used for syntax highlighting of code -->
+
+		<link rel="stylesheet" href="../utils/slides.css" />
+	</head>
+<body>
+
+<div class="reveal">
+<div class="slides">
+
+<section class="firstslide">
+	<h1>פיתוח
+	<br/>
+		משחקי מחשב</h1>
+	<h2>בדיקות איזון אוטומטיות</h2>
+	<p>אראל סגל-הלוי</p>
+</section>
+
+<section>
+	<h1>המטרה</h1>
+	<p>לבדוק באופן אוטומטי שהמשחק מאוזן - לא קל מדי ולא קשה מדי:</p>
+	<ol>
+		<li>בוט משחק במקום השחקן מאות פעמים, מהר ככל שהמעבד מאפשר.</li>
+		<li>מודדים: אחוז ניצחונות, משך משחק, מספר פגיעות.</li>
+		<li>מחפשים ערכי פרמטרים שמביאים את המדדים לטווח היעד.</li>
+	</ol>
+	<p class="medium">(הדוגמה: הסצינה <code dir="ltr">Scenes/6-game/israel-courier</code> - השחקן אוסף מגילות בכפרים, ושומרים מסיירים סביב כל כפר. הכלים: <span dir="ltr">Unity 6.3, Unity Test Framework</span>, בדיקות <span dir="ltr">Play Mode</span>.)</p>
+</section>
+
+<section>
+	<h2>שלב 1: משחק שאפשר לשחק בו</h2>
+	<p>כדי למדוד איזון, צריך משחק עם מטרה, תנאי הפסד ומשוב לשחקן.</p>
+	<p>בונים אותו מרכיבים קטנים, שכל אחד מהם עושה דבר אחד, ומתקשרים זה עם זה דרך אירועים - בלי "מנהל משחק" מרכזי שיודע הכל.</p>
+	<br/>
+	<p class="medium">(בקוד: <code dir="ltr">Collectible</code>, <code dir="ltr">Collector</code> - איסוף מגילות; <code dir="ltr">Damager</code>, <code dir="ltr">Lives</code> - פגיעה וחיים; <code dir="ltr">Respawner</code> - חזרה להתחלה; <code dir="ltr">NumberField</code>, <code dir="ltr">EndScreen</code> - ממשק. החיבורים ביניהם: <code dir="ltr">UnityEvent</code> באינספקטור. השומרים - בדיוק אותם רכיבים כמו בפרק על אויבים.)</p>
+</section>
+
+<section>
+	<h2>שלב 2: להריץ את המשחק שוב ושוב</h2>
+	<p>בדיקה טוענת את הסצינה מחדש מאות פעמים ברצף. לכן:</p>
+	<ol>
+		<li>כל לולאה אסינכרונית צריכה להיעצר כשהעצם שלה נהרס.</li>
+		<li>כל שינוי גלובלי (למשל עצירת הזמן בסוף המשחק) צריך להתבטל לפני המשחק הבא.</li>
+	</ol>
+	<br/>
+	<p class="medium">(בקוד: <code dir="ltr">TargetMover.MoveTowardsTheTarget</code>: אחרי כל <code dir="ltr">await</code> - <code dir="ltr">if (this == null) return;</code>. בדיקה פשוטה זו לא תלויה בפרטי הביטול של <code dir="ltr">Awaitable</code>, שהעצמים שלו ממוחזרים. <code dir="ltr">EndScreen</code> מאפס את <code dir="ltr">Time.timeScale</code>, והבדיקות מחזירות אותו ל-1.)</p>
+</section>
+
+<section>
+	<h2>שלב 3: קוד המשחק באסמבלי נפרד</h2>
+	<p>אסמבלי של בדיקות לא יכול להתייחס לאסמבלי ברירת-המחדל של יוניטי. לכן מעבירים את קוד המשחק לאסמבלי משלו.</p>
+	<br/>
+	<p class="medium">(בקוד: <code dir="ltr">Assets/Scripts/GameAssembly.asmdef</code>, עם הפניות ל-<code dir="ltr">Unity.InputSystem</code>, <code dir="ltr">Unity.TextMeshPro</code>, <code dir="ltr">UnityEngine.UI</code>, <code dir="ltr">Unity.Services.Analytics</code>, <code dir="ltr">Unity.Services.Core</code>. סקריפטים בתיקיות <code dir="ltr">Editor</code> צריכים אסמבלי נפרד לעורך בלבד - כאן פשוט מחקנו את סקריפט הבנייה.)</p>
+</section>
+
+<section>
+	<h2>שלב 4: חשיפת פרמטרי האיזון</h2>
+	<p>הבדיקה צריכה לשנות פרמטרים מתוך הקוד.</p>
+	<p>מוסיפים מאפיינים ציבוריים (properties) ולא שדות ציבוריים: מאפיין יכול לשמור על העצם עקבי, למשל לחשב מחדש ערכים שתלויים בפרמטר.</p>
+	<br/>
+	<p class="medium">(בקוד: <code dir="ltr">TargetMover.Speed</code> - מחשב מחדש גם את <code dir="ltr">timeBetweenSteps</code>; <code dir="ltr">EnemyControllerStateMachine.RadiusToWatch</code>, <code dir="ltr">ProbabilityToRotate</code>, <code dir="ltr">ProbabilityToStopRotating</code>; <code dir="ltr">Lives.Current</code>, <code dir="ltr">Lives.InvulnerableSeconds</code>. השדות נשארים <code dir="ltr">[SerializeField] private</code>. חלופה: <code dir="ltr">internal</code> + <code dir="ltr">InternalsVisibleTo</code>.)</p>
+</section>
+
+<section>
+	<h2>שלב 5: אסמבלי בדיקות</h2>
+	<p>יוצרים תיקיית בדיקות שרצות במצב משחק (Play Mode), ומוסיפים לה הפניה לאסמבלי של המשחק.</p>
+	<br/>
+	<p class="medium">(בקוד: <span dir="ltr">Window → General → Test Runner → PlayMode → Create PlayMode Test Assembly Folder</span>. הקובץ <code dir="ltr">Assets/Tests/GameTests.asmdef</code>, עם הפניה ל-<code dir="ltr">GameAssembly</code>.)</p>
+</section>
+
+<section>
+	<h2>שלב 6: בדיקת עשן</h2>
+	<p>הבדיקה הפשוטה ביותר: שחקן שלא עושה כלום לא אמור להיתפס.</p>
+	<p>היא בודקת שהתשתית עובדת: טעינת הסצינה, השעון המהיר, הגישה לקוד המשחק. וגם מצאה באג אמיתי - נקודת ההתחלה הייתה קרובה מדי למסלול של שומר.</p>
+	<p>חשוב לוודא שהבדיקה גם יכולה להיכשל.</p>
+	<br/>
+	<p class="medium">(בקוד: <code dir="ltr">IdlePlayerTest</code>. <code dir="ltr">Time.captureDeltaTime = 1/20</code> - כל פריים מקדם בדיוק 1/20 שניית-משחק, מהר ככל שהמעבד מאפשר; <code dir="ltr">Random.InitState(seed)</code>; בדיקה מסוג <code dir="ltr">async Task</code> עם <code dir="ltr">await Awaitable.NextFrameAsync()</code>. כדי לראות כישלון: להזיז את השחקן למסלול של שומר.)</p>
+</section>
+
+<section>
+	<h2>שלב 7: בוט</h2>
+	<p>בוט משחק במקום השחקן, דרך אותו ממשק שהשחקן האנושי משתמש בו.</p>
+	<p>שני בוטים: בוט תמים שמתעלם מהשומרים, ובוט זהיר שמתכנן מסלול שמתרחק מהם. ההבדל ביניהם מראה אם מיומנות משפיעה על התוצאה.</p>
+	<p>הבוטים נמצאים באסמבלי הבדיקות - המשחק עצמו לא יודע עליהם.</p>
+	<br/>
+	<p class="medium">(בקוד: <code dir="ltr">NearestScrollBot</code>: קורא בכל פריים ל-<code dir="ltr">SetTarget</code> של ה-<code dir="ltr">TargetMover</code> של השחקן, אל ה-<code dir="ltr">Collectible</code> הקרוב - בדיוק כמו לחיצת עכבר. <code dir="ltr">CarefulScrollBot</code>: חיפוש לרוחב מעצמו, דרך משבצות שרחוקות 2 לפחות מכל שומר, ונותן ל-<code dir="ltr">TargetMover</code> משבצת אחת בכל פעם.)</p>
+</section>
+
+<section>
+	<h2>שלב 8: בדיקת פתירות</h2>
+	<p>בלי אויבים, הבוט חייב לנצח.</p>
+	<p>הבדיקה מוודאת שכל המטרות נגישות ושכל שרשרת הניצחון עובדת, ונותנת זמן בסיס - הזמן הטוב ביותר האפשרי.</p>
+	<br/>
+	<p class="medium">(בקוד: <code dir="ltr">SolvabilityTest</code>: <code dir="ltr">DestroyGuards()</code> ו-<code dir="ltr">AddNearestScrollBot(player)</code>; מחכה ל-<code dir="ltr">Collector.onAllCollected</code>; מדפיסה את הזמן עם <code dir="ltr">TestContext.WriteLine</code>.)</p>
+</section>
+
+<section>
+	<h2>שלב 9: תשתית משותפת</h2>
+	<p>מחלקת בסיס שמריצה משחק אחד ומחזירה את התוצאה.</p>
+	<p>כל מחלקת בדיקה מגדירה מה קבוע אצלה (למשל: מי משחק), וכל הרצה יכולה לשנות פרמטרים משלה.</p>
+	<br/>
+	<p class="medium">(בקוד: <code dir="ltr">CourierTestBase.PlayAsync(seed, maxGameSeconds, adjust)</code> מחזירה <code dir="ltr">GameResult</code>; הפונקציה הווירטואלית <code dir="ltr">Configure(player)</code>; ב-<code dir="ltr">SetUp</code> - מסנן לוגים שמעביר רק הודעות התקדמות של הבדיקה (<code dir="ltr">Log</code>) ושגיאות; ב-<code dir="ltr">TearDown</code> - החזרת השעון, <code dir="ltr">timeScale</code> והלוגים.)</p>
+</section>
+
+<section>
+	<h2>שלב 10: בדיקת איזון</h2>
+	<p>הבוט משחק משחקים רבים, כל אחד עם זרע אקראי אחר.</p>
+	<p>הבדיקה מחשבת מדדים - אחוז ניצחונות, מספר פגיעות, מספר מטרות שנשארו - ובודקת שמדד היעד בטווח שהמעצב קבע.</p>
+	<p>מדד רציף (כמה מטרות נשארו) אומר יותר ממדד בינארי (ניצחון או הפסד): הוא מראה עד כמה הבוט התקדם.</p>
+	<br/>
+	<p class="medium">(בקוד: <code dir="ltr">NaiveBotBalanceTest</code>: 20 משחקים; ממוצע המגילות שנשארו בטווח 1.5-2.5. <code dir="ltr">CarefulBotBalanceTest</code>: 10 משחקים; אחוז ניצחונות 70% לפחות. כל המשחקים נכתבים לקבצי CSV בתיקייה <code dir="ltr">BalanceReports</code>.)</p>
+</section>
+
+<section>
+	<h2>שלב 11: חיפוש ערכי פרמטרים</h2>
+	<p>מחפשים ערך של פרמטר שמביא את המדד ליעד.</p>
+	<p>כשהמדד משתנה בכיוון אחד עם הפרמטר (שומרים מהירים יותר - יותר מגילות נשארות), אפשר להשתמש בחיפוש בינארי.</p>
+	<p>כל ערך נבדק על אותם זרעים, כך שההבדלים נובעים מהפרמטר ולא מהמזל.</p>
+	<p>בסוף בודקים שהמשחק נשאר פתיר לשחקן זהיר.</p>
+	<br/>
+	<p class="medium">(בקוד: <code dir="ltr">ChaseSpeedSearchTest</code>: מחפש מהירות רדיפה בין 2 ל-4 שבה לבוט התמים נשארות 3 מגילות בממוצע; משנה את <code dir="ltr">Chaser.Speed</code> דרך <code dir="ltr">adjust</code>; 4 איטרציות × 5 משחקים, ואז 4 משחקים של הבוט הזהיר; <code dir="ltr">[Explicit]</code> - רצה רק כשבוחרים בה במפורש.)</p>
+</section>
+
+<section>
+	<h1>לקחים</h1>
+	<ol>
+		<li>שעון מהיר: לקבוע את אורך הפריים, ולא להאיץ את הזמן - אחרת דמויות מהירות ואיטיות זזות באותו קצב.</li>
+		<li>לסנן לוגים בזמן הבדיקות - הם מאטים ומסתירים את הפלט; להדפיס במקומם הודעות התקדמות.</li>
+		<li>לוודא שכל בדיקה יכולה להיכשל.</li>
+		<li>הרצה של משחקים רבים ברצף מגלה באגים ששחקן אנושי לא רואה.</li>
+	</ol>
+	<br/>
+	<p class="medium">(בקוד: <code dir="ltr">Time.captureDeltaTime</code> ולא <code dir="ltr">Time.timeScale</code>, כי <code dir="ltr">TargetMover</code> מתקדם צעד אחד לכל היותר בכל פריים. הבאג שנמצא כך: אחרי פגיעה, <code dir="ltr">Respawner</code> קרא ל-<code dir="ltr">SetNoTarget</code>, והשחקן נתקע בנקודת ההתחלה, כי <code dir="ltr">SetTarget</code> התעלם מיעד זהה ליעד הקודם.)</p>
+</section>
+
+<section>
+	<h1>הרחבות אפשריות</h1>
+	<ul>
+		<li>בוטים חכמים יותר - זהיר, ומתחמק מהשומרים - כדי לבדוק שמיומנות משפיעה על התוצאה.</li>
+		<li>פרמטרים נוספים: רדיוס הראייה של השומרים, מספר החיים.</li>
+		<li>הרצה אוטומטית משורת הפקודה ובשרת אינטגרציה רציפה.</li>
+		<li>אנליטיקס של שחקנים אמיתיים, על אותם אירועים.</li>
+	</ul>
+	<br/>
+	<p class="medium">(בקוד: <code dir="ltr">Unity -batchmode -runTests -testPlatform PlayMode -testCategory BalanceSearch</code>; האירועים: <code dir="ltr">Collector.onAllCollected</code>, <code dir="ltr">Lives.onHit</code>, <code dir="ltr">Lives.onDeath</code>.)</p>
+</section>
+
+</div>
+</div>
+
+
+<script src="../revealjs/js/reveal.js"></script>
+<script src="../utils/slides.js"></script>
+
+</body>
+</html>
