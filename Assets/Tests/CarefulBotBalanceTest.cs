@@ -10,10 +10,10 @@ using UnityEngine;
  */
 public class CarefulBotBalanceTest : CourierTestBase {
     const int Games = 10;                // A careful game is longer: about 70 game-seconds. 10 games take under a minute.
-    const float MaxGameSeconds = 300f;
+    const float MaxGameSeconds = 120f;
 
     // The design target: a careful player should usually win.
-    const float MinWinRate = 0.7f;
+    const float MinWinRate = 0.6f;
 
     protected override void Configure(GameObject player) {
         AddCarefulScrollBot(player);

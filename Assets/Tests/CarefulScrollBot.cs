@@ -9,8 +9,8 @@ using UnityEngine.Tilemaps;
  * If there is no such path right now (e.g. a guard is near the scroll), the bot steps away from the guards
  * if they are close, and otherwise waits for the guards to move.
  *
- * The bot computes the path itself, and gives the player's TargetMover one cell at a time:
- * the TargetMover's own BFS has an iteration limit (maxIterations), so it may fail to find long paths.
+ * The path is found by the project's generic BFS, on a graph without the cells near the guards (SafeGraph).
+ * The bot gives the player's TargetMover one cell at a time: the TargetMover's own path ignores the guards.
  */
 [RequireComponent(typeof(TargetMover))]
 public class CarefulScrollBot : MonoBehaviour {
@@ -22,8 +22,7 @@ public class CarefulScrollBot : MonoBehaviour {
 
     private TargetMover mover;
     private Tilemap tilemap;
-    private AllowedTiles allowedTiles;
-    private readonly Dictionary<Vector3Int, bool> walkable = new();
+    private TilemapGraph map;
 
     // The last decision, and what it was based on: it is recomputed only when something changed.
     private Vector3Int lastHere;
@@ -31,15 +30,13 @@ public class CarefulScrollBot : MonoBehaviour {
     private int lastScrollCount = -1;
     private Vector3Int next;
 
-    static readonly Vector3Int[] directions = { Vector3Int.left, Vector3Int.right, Vector3Int.down, Vector3Int.up };
-
     private void Awake() {
         mover = GetComponent<TargetMover>();   // On the player, this is the ClickMover
     }
 
     private void Start() {
         tilemap = FindFirstObjectByType<Tilemap>();
-        allowedTiles = FindFirstObjectByType<AllowedTiles>();
+        map = new TilemapGraph(tilemap, FindFirstObjectByType<AllowedTiles>().Get());
     }
 
     private void Update() {
@@ -54,9 +51,9 @@ public class CarefulScrollBot : MonoBehaviour {
 
         if (here != lastHere || scrolls.Count != lastScrollCount || !guards.SequenceEqual(lastGuards)) {
             lastHere = here; lastScrollCount = scrolls.Count; lastGuards = guards;
-            Vector3Int? step = FirstStepOfSafePath(here, scrolls, guards);
-            if (step.HasValue)
-                next = step.Value;
+            var path = BFS.GetPath(new SafeGraph(map, guards, avoidDistance, scrolls), here, SafeGraph.Goal, maxSearchedCells);
+            if (path.Count >= 3)    // here, the next cell, ..., a scroll, Goal
+                next = path[1];
             else if (DistanceToNearestGuard(here, guards) < avoidDistance + 1)
                 next = StepAway(here, guards);
             else
@@ -66,40 +63,36 @@ public class CarefulScrollBot : MonoBehaviour {
     }
 
     /**
-     * Breadth-first search from start to the nearest goal, only through cells that are at least avoidDistance from every guard.
-     * Returns the first step of the path, or null if there is no such path.
+     * The map as a graph (TilemapGraph), with two changes:
+     * the cells near a guard are removed, and every scroll is connected to one extra node, Goal.
+     * So a single BFS from the player to Goal finds the shortest safe path to the nearest scroll.
      */
-    private Vector3Int? FirstStepOfSafePath(Vector3Int start, HashSet<Vector3Int> goals, List<Vector3Int> guards) {
-        var previous = new Dictionary<Vector3Int, Vector3Int> { [start] = start };
-        var queue = new Queue<Vector3Int>();
-        queue.Enqueue(start);
-        while (queue.Count > 0 && previous.Count < maxSearchedCells) {
-            Vector3Int cell = queue.Dequeue();
-            foreach (var direction in directions) {
-                Vector3Int neighbor = cell + direction;
-                if (previous.ContainsKey(neighbor) || !IsWalkable(neighbor) || DistanceToNearestGuard(neighbor, guards) < avoidDistance)
-                    continue;
-                previous[neighbor] = cell;
-                if (goals.Contains(neighbor)) {
-                    Vector3Int step = neighbor;   // Walk back to the cell right after start
-                    while (previous[step] != start)
-                        step = previous[step];
-                    return step;
-                }
-                queue.Enqueue(neighbor);
-            }
+    private class SafeGraph : IGraph<Vector3Int> {
+        public static readonly Vector3Int Goal = new(int.MinValue, int.MinValue, 0);   // Not a cell of the map
+
+        private readonly IGraph<Vector3Int> map;
+        private readonly List<Vector3Int> guards;
+        private readonly float avoidDistance;
+        private readonly HashSet<Vector3Int> scrolls;
+
+        public SafeGraph(IGraph<Vector3Int> map, List<Vector3Int> guards, float avoidDistance, HashSet<Vector3Int> scrolls) {
+            this.map = map; this.guards = guards; this.avoidDistance = avoidDistance; this.scrolls = scrolls;
         }
-        return null;
-    }
+
+        public IEnumerable<Vector3Int> Neighbors(Vector3Int cell) {
+            if (scrolls.Contains(cell))
+                yield return Goal;
+            foreach (var neighbor in map.Neighbors(cell))
+                if (DistanceToNearestGuard(neighbor, guards) >= avoidDistance)
+                    yield return neighbor;
+        }
+    } // End of private class SafeGraph
 
     // The neighboring cell (or the current cell) that is farthest from the nearest guard.
     private Vector3Int StepAway(Vector3Int here, List<Vector3Int> guards) {
         Vector3Int best = here;
         float bestDistance = DistanceToNearestGuard(here, guards);
-        foreach (var direction in directions) {
-            Vector3Int neighbor = here + direction;
-            if (!IsWalkable(neighbor))
-                continue;
+        foreach (var neighbor in map.Neighbors(here)) {
             float distance = DistanceToNearestGuard(neighbor, guards);
             if (distance > bestDistance) {
                 bestDistance = distance;
@@ -114,13 +107,5 @@ public class CarefulScrollBot : MonoBehaviour {
         foreach (var guard in guards)
             nearest = Mathf.Min(nearest, Vector3Int.Distance(cell, guard));
         return nearest;
-    }
-
-    private bool IsWalkable(Vector3Int cell) {
-        if (!walkable.TryGetValue(cell, out bool result)) {
-            result = allowedTiles.Contains(tilemap.GetTile(cell));
-            walkable[cell] = result;
-        }
-        return result;
     }
 }
