@@ -17,6 +17,12 @@ public class EnemyControllerStateMachine: StateMachine {
     public float ProbabilityToRotate { get => probabilityToRotate; set => probabilityToRotate = value; }
     public float ProbabilityToStopRotating { get => probabilityToStopRotating; set => probabilityToStopRotating = value; }
 
+    // Each guard has its own random-number generator, so that its decisions do not depend on the order
+    // in which Unity updates the guards (with one shared generator, the same numbers may go to different guards).
+    // A test can set the seed, to replay the same game.
+    private System.Random random = new();
+    public int RandomSeed { set => random = new System.Random(value); }
+
     private Chaser chaser;
     private Patroller patroller;
     private Rotator rotator;
@@ -36,8 +42,8 @@ public class EnemyControllerStateMachine: StateMachine {
         .AddTransition(patroller, () => DistanceToTarget()<=radiusToWatch,   chaser)
         .AddTransition(rotator,   () => DistanceToTarget()<=radiusToWatch,   chaser)
         .AddTransition(chaser,    () => DistanceToTarget() > radiusToWatch,  patroller)
-        .AddTransition(rotator,   () => Random.Range(0f, 1f) < probabilityToStopRotating * Time.deltaTime, patroller)
-        .AddTransition(patroller, () => Random.Range(0f, 1f) < probabilityToRotate       * Time.deltaTime, rotator)
+        .AddTransition(rotator,   () => random.NextDouble() < probabilityToStopRotating * Time.deltaTime, patroller)
+        .AddTransition(patroller, () => random.NextDouble() < probabilityToRotate       * Time.deltaTime, rotator)
         ;
     }
 

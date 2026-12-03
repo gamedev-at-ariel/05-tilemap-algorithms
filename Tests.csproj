@@ -62,8 +62,10 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Tests\ChaseSpeedSearchTest.cs" />
+    <Compile Include="Assets\Tests\GameTracer.cs" />
     <Compile Include="Assets\Tests\CarefulBotBalanceTest.cs" />
     <Compile Include="Assets\Tests\CarefulScrollBot.cs" />
+    <Compile Include="Assets\Tests\DeterminismTest.cs" />
     <Compile Include="Assets\Tests\IdlePlayerTest.cs" />
     <Compile Include="Assets\Tests\CourierTestBase.cs" />
     <Compile Include="Assets\Tests\NaiveBotBalanceTest.cs" />

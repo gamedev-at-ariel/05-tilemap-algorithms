@@ -20,7 +20,9 @@ public class Lives : MonoBehaviour {
     [Tooltip("Invoked after a hit, if there are no lives left")]
     public UnityEvent onDeath = new();
 
-    private float invulnerableUntil = float.NegativeInfinity;
+    // Counts down rather than comparing with the clock: the clock loses precision as it grows,
+    // so the same invulnerable time could end in different frames in different games.
+    private float invulnerableLeft = 0;
 
     public int Current {
         get => lives;
@@ -36,11 +38,16 @@ public class Lives : MonoBehaviour {
         onLivesChanged.Invoke(lives);
     }
 
+    private void Update() {
+        if (invulnerableLeft > 0)
+            invulnerableLeft -= Time.deltaTime;
+    }
+
     public void TakeHit() {
-        if (lives <= 0 || Time.time < invulnerableUntil)
+        if (lives <= 0 || invulnerableLeft > 0)
             return;
         lives--;
-        invulnerableUntil = Time.time + invulnerableSeconds;
+        invulnerableLeft = invulnerableSeconds;
         onLivesChanged.Invoke(lives);
         if (lives > 0)
             onHit.Invoke();

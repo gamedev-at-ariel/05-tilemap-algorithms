@@ -34,14 +34,16 @@ public abstract class CourierTestBase {
 
     // Each frame advances exactly this number of game-seconds. Larger frames make the tests faster,
     // but a frame must not be longer than the shortest step of a mover (the player: 1/4 second),
-    // since a TargetMover makes at most one step per frame. 1/20 also divides 1/4 and 1/2 exactly.
-    protected const float FrameSeconds = 1f / 20;
+    // since a TargetMover makes at most one step per frame. 1/16 also divides 1/4 and 1/2 exactly.
+    // 1/16 is also an integer power of 2, so can be stored exactly, so there are no floating-point rounding errors.
+    protected const float FrameSeconds = 1f / 16;
 
     const string LogPrefix = "[Test ";
     private ILogHandler originalLogHandler;
     private float testStartTime;
     private int gamesPlayed;
     private TestProgressDisplay display;
+    private float originalFixedDeltaTime;
 
     [SetUp]
     public void FilterLogs() {
@@ -51,6 +53,7 @@ public abstract class CourierTestBase {
         testStartTime = Time.realtimeSinceStartup;
         gamesPlayed = 0;
         display = TestProgressDisplay.Create();
+        originalFixedDeltaTime = Time.fixedDeltaTime;
     }
 
     [TearDown]
@@ -60,6 +63,7 @@ public abstract class CourierTestBase {
         if (display != null)
             Object.Destroy(display.gameObject);
         Time.captureDeltaTime = 0;   // Back to the normal clock
+        Time.fixedDeltaTime = originalFixedDeltaTime;
         Time.timeScale = 1;          // EndScreen sets it to 0 when the game ends
     }
 
@@ -103,12 +107,18 @@ public abstract class CourierTestBase {
      * adjust: optional; what changes from game to game, e.g. balance parameters. Called after Configure.
      */
     protected async Task<GameResult> PlayAsync(int seed, float maxGameSeconds, System.Action<GameObject> adjust = null) {
-        Time.captureDeltaTime = FrameSeconds;   // Each frame advances exactly 1/20 game-second
+        Time.captureDeltaTime = FrameSeconds;   // Each frame advances exactly FrameSeconds game-seconds
+        // Exactly one physics step per frame. Otherwise the physics steps (0.02 seconds) fall in different places
+        // relative to the frames, depending on the time at which the game started, so collisions are checked at different times.
+        Time.fixedDeltaTime = FrameSeconds;
         Time.timeScale = 1;
         await SceneManager.LoadSceneAsync(SceneName);
         // The seed is set only after the scene is loaded: loading takes a number of frames that depends on real time,
         // and in these frames the guards of the previous game keep drawing random numbers.
         Random.InitState(seed);
+        // Each guard gets its own seed, in a fixed order (by name), so the same seed always gives the same guards.
+        foreach (var guard in Object.FindObjectsByType<EnemyControllerStateMachine>(FindObjectsSortMode.None).OrderBy(g => g.name))
+            guard.RandomSeed = Random.Range(int.MinValue, int.MaxValue);
 
         var collector = Object.FindFirstObjectByType<Collector>();
         var player = collector.gameObject;
@@ -195,4 +205,3 @@ public abstract class CourierTestBase {
         return path;
     }
 }
-

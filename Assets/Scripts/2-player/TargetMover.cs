@@ -75,7 +75,12 @@ public class TargetMover: MonoBehaviour {
 
     async void MoveTowardsTheTarget() {
         for(;;) {
-            await Awaitable.WaitForSecondsAsync(timeBetweenSteps);
+            // await Awaitable.WaitForSecondsAsync(timeBetweenSteps);
+            // Wait by adding up the time of the frames, rather than with WaitForSecondsAsync, which compares with the clock:
+            // the clock loses precision as it grows, so the same wait could end in different frames in different games.
+            for (float waited = 0; waited < timeBetweenSteps; waited += Time.deltaTime)
+                await Awaitable.NextFrameAsync();
+
             // The loop is tied to this object's lifetime: Unity's == returns true for a destroyed object.
             // Without this check, the loop would keep running after a scene reload, and access a destroyed object.
             // (This simple check is used instead of a cancellation token, so that the loop does not
