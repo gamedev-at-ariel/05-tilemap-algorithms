@@ -55,7 +55,7 @@ public class TestAds : MonoBehaviour {
             bannerView.Destroy();
         }
 
-        bannerView = new BannerView(BannerId(), AdSize.SmartBanner, AdPosition.Bottom);
+        bannerView = new BannerView(BannerId(), AdSize.Banner, AdPosition.Bottom);
 
         // הוסף event listeners
         bannerView.OnBannerAdLoaded += () => {

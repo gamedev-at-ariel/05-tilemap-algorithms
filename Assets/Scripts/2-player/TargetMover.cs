@@ -105,7 +105,7 @@ public class TargetMover: MonoBehaviour {
             }
         }
         if (currentPathInGrid.Count == 1) {
-            Debug.Log($"Found target");
+            //Debug.Log($"Found target");
             atTarget = true;
         } else if (currentPathInGrid.Count >= 2) { // currentPathInGrid contains both source and target.
             currentPathInGrid.RemoveAt(0);  // this was the current node

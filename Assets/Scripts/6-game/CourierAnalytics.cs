@@ -77,7 +77,7 @@ public class CourierAnalytics : MonoBehaviour {
     private void Send(CustomEvent e) {
         if (!IsActive) return;
         e["runId"] = runId;
-        e["runSeconds"] = MathF.RountToInt(Time.time - startTime);   // In game time: the tests run the game faster than real time
+        e["runSeconds"] = Mathf.RoundToInt(Time.time - startTime);   // In game time: the tests run the game faster than real time
         e["playerType"] = playerType;
         e["gameVariant"] = gameVariant;
         AnalyticsService.Instance.RecordEvent(e);

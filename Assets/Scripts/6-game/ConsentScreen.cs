@@ -22,7 +22,12 @@ public class ConsentScreen : MonoBehaviour {
             // Games in the editor are sent to a separate environment, so they do not mix with games of real players.
             // Both environments should exist in the Unity Dashboard.
             var options = new InitializationOptions();
-            options.SetEnvironmentName(Application.isEditor ? "development" : "production");
+            if (Application.isEditor) { // editor game
+                options.SetEnvironmentName("development");
+                UnityServices.ExternalUserId = "test-" + Guid.NewGuid();  // simulate different players
+            } else {  // real game
+                options.SetEnvironmentName("production");
+            }
             await UnityServices.InitializeAsync(options);
             EndUserConsent.SetConsentState(new ConsentState {
                 AnalyticsIntent = ConsentStatus.Granted
