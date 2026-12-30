@@ -14,6 +14,9 @@ public class Lives : MonoBehaviour {
     [Tooltip("Invoked with the current number of lives, at start and after each hit")]
     public UnityEvent<int> onLivesChanged = new();
 
+    [Tooltip("Invoked after every hit, with the object that hit. Invoked before onHit and onDeath, so this object is still where it was hit")]
+    public UnityEvent<GameObject> onCaught = new();
+
     [Tooltip("Invoked after a hit, if there are lives left")]
     public UnityEvent onHit = new();
 
@@ -43,11 +46,12 @@ public class Lives : MonoBehaviour {
             invulnerableLeft -= Time.deltaTime;
     }
 
-    public void TakeHit() {
+    public void TakeHit(GameObject hitter) {
         if (lives <= 0 || invulnerableLeft > 0)
             return;
         lives--;
         invulnerableLeft = invulnerableSeconds;
+        onCaught.Invoke(hitter);   // Before onHit, which returns the player to the start
         onLivesChanged.Invoke(lives);
         if (lives > 0)
             onHit.Invoke();

@@ -10,6 +10,9 @@ public class Collector : MonoBehaviour {
     [Tooltip("Invoked with the number of Collectibles that are still not collected")]
     public UnityEvent<int> onRemainingChanged = new();
 
+    [Tooltip("Invoked for each Collectible that is collected, with its object")]
+    public UnityEvent<GameObject> onCollected = new();
+
     [Tooltip("Invoked once, when the last Collectible is collected")]
     public UnityEvent onAllCollected = new();
 
@@ -28,6 +31,7 @@ public class Collector : MonoBehaviour {
             return; 
         collectible.Collect();
         remaining--;
+        onCollected.Invoke(collectible.gameObject);
         onRemainingChanged.Invoke(remaining);
         if (remaining == 0)
             onAllCollected.Invoke();
